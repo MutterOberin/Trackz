@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181c23">
+  <meta name="color-scheme" content="dark">
+  <title>TrackWorks · Brick Rail Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M9 33V23C9 13 17 7 30 7M17 33V24C17 17 22 15 31 15" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M8 26h10M10 19l9 4M15 12l7 7M23 7l3 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div><div><div class="brand-name">TrackWorks</div><div class="brand-sub">BRICK RAIL PLANNER</div></div></div>
+    <div class="top-actions"><span class="save-state" id="saveState"><i></i> Saved locally</span><button class="button" id="openBtn"><span data-icon="folder"></span> Open</button><button class="button primary" id="saveBtn"><span data-icon="download"></span> Save file</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div>
+  </header>
+  <div class="app-shell">
+    <aside class="library">
+      <div class="section-kicker">PARTS CATALOG</div>
+      <h2>Track library</h2>
+      <p class="muted library-intro">Drag a piece onto the canvas, or select one and click to place.</p>
+      <div class="library-list" id="libraryList"></div>
+      <div class="reference"><div class="reference-title"><span data-icon="ruler"></span> Geometry guide</div><p>Radii are measured to the track centerline. Switch and crossover routes are approximated.</p><a href="https://l-gauge.org/wiki/index.php/Track_Geometry" target="_blank" rel="noreferrer">L-Gauge track geometry <span data-icon="external"></span></a><a href="https://www.bluebrixx.com/en/prod/103353/track-curved-r72-16cm-track-set-32-pcs/" target="_blank" rel="noreferrer">BlueBrixx R72 tracks <span data-icon="external"></span></a><a href="https://montystrains.net/workshop-blog/2018/2/22/track-planning-for-lego-trains-part-2-track-geometry-and-tips-tricks" target="_blank" rel="noreferrer">Monty’s track guide <span data-icon="external"></span></a></div>
+    </aside>
+    <main class="workspace">
+      <div class="workspace-heading"><div><div class="section-kicker">DESIGN STUDIO</div><h1>Layout workspace</h1><p class="muted">Build and explore your brick railway, one piece at a time.</p></div><button class="button" id="newBtn"><span data-icon="plus"></span> New layout</button></div>
+      <section class="canvas-panel" aria-label="Track layout editor">
+        <div class="canvas-toolbar"><div class="canvas-label"><span class="label-icon" data-icon="layers"></span><div><strong>Layout canvas</strong><small>Top-down view</small></div></div><div class="toolbar-actions"><div class="tool-group"><button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" data-icon="undo"></button><button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo" data-icon="redo"></button></div><button class="icon-btn bordered" id="gridBtn" title="Toggle grid" aria-label="Toggle grid" aria-pressed="true" data-icon="grid"></button></div></div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="application" aria-label="Track layout canvas. Select a library piece and click to place it."><defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="0.36" fill="#414c5b"/></pattern><pattern id="major" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#303946" stroke-width="0.28"/></pattern></defs><g id="world"><rect id="gridRect" fill="url(#major)"/><rect id="dotRect" fill="url(#dots)"/><g id="tracks"></g><g id="preview" pointer-events="none"></g></g></svg>
+          <div class="canvas-badge"><i></i> <span id="modeLabel">Select mode</span></div>
+          <div class="placement-controls" id="placementControls" hidden><button id="toolRotate" title="Rotate (R)">Rotate</button><button id="toolFlip" title="Flip (F)">Flip</button><button id="toolDone" title="Return to select mode">Done</button></div>
+          <div class="zoom-controls"><button id="zoomOut" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button><span id="zoomLabel">100%</span><button id="zoomIn" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button><span class="zoom-divider"></span><button id="fitBtn" aria-label="Fit layout" title="Fit layout" data-icon="fit"></button></div>
+          <div class="scale-label" id="scaleLabel">16 studs</div>
+        </div>
+        <div class="canvas-footer"><span><span data-icon="mouse"></span> Drag empty space to pan · Scroll to zoom</span><span><kbd>R</kbd> Rotate <kbd>F</kbd> Flip <kbd>Esc</kbd> Cancel</span></div>
+      </section>
+      <section class="inventory"><div class="inventory-heading"><div><div class="section-kicker">LIVE INVENTORY</div><h2>Layout pieces</h2></div><span class="total-pill" id="totalPill">0 pieces total</span></div><div class="stat-grid" id="statGrid"></div></section>
+      <div class="workspace-note"><span data-icon="info"></span> Snap points connect track ends automatically. Select a piece on the canvas to remove it.</div>
+    </main>
+  </div>
+  <div class="selection-bar" id="selectionBar" hidden><span id="selectionName"></span><button class="button" id="rotateBtn">Rotate</button><button class="button" id="flipBtn">Flip</button><button class="button danger" id="deleteBtn">Delete</button><button class="icon-btn" id="closeSelection" aria-label="Deselect" data-icon="close"></button></div>
+  <dialog id="newDialog"><h2>Start a new layout?</h2><p>This clears the current canvas. Save a file first if you want to keep it.</p><div class="dialog-actions"><button class="button" id="cancelNew">Cancel</button><button class="button primary" id="confirmNew">New layout</button></div></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

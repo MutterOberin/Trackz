@@ -1,0 +1,66 @@
+# TrackWorks
+
+TrackWorks is a browser-based planner for LEGO and compatible train tracks. Arrange pieces on a stud-based canvas, connect their ends, and keep a running inventory of your layout.
+
+![TrackWorks layout overview](screenshots/layout-overview.svg)
+
+*Generated overview preview of the example layout. The track artwork comes from the editor’s renderer.*
+
+## Get started
+
+1. Open [index.html](index.html) in a modern browser.
+2. Explore the example oval and siding, or choose **New layout** to start with an empty canvas.
+3. Drag a track from the library onto the canvas. You can also select a library piece and click to place it.
+
+There is no installation or build step. The editor uses HTML, CSS, JavaScript, and SVG.
+
+## Editing a layout
+
+| Action | How to do it |
+| --- | --- |
+| Connect tracks | Move a piece near an available end. Blue markers indicate a snap. |
+| Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
+| Select and move | Choose **Done** or press **Esc**, then select or drag a piece. |
+| Remove a piece | Select it and choose **Delete**, or press **Delete**. |
+| Navigate | Drag empty space to pan, scroll to zoom, or use the zoom and fit buttons. |
+| Undo or redo | Use the toolbar or **Ctrl+Z** and **Ctrl+Y**. |
+
+The inventory below the canvas counts each track type as you edit. The grid can be toggled in the canvas toolbar.
+
+## Track library
+
+![Track library and track artwork](screenshots/track-library.svg)
+
+*Generated library preview using the editor’s track artwork.*
+
+| Piece | Geometry |
+| --- | --- |
+| Straight | 16 studs |
+| Curved R40 | 40-stud centerline radius, 22.5° per piece |
+| Curved R56 | 56-stud centerline radius, 22.5° per piece |
+| Curved R72 | 72-stud centerline radius, 11.25° per piece |
+| Left and right switches | 32-stud straight route, 22.5° diverging route |
+| Double crossover | Nominal 32 × 24 studs, four ends on two centerlines 16 studs apart |
+
+All layout coordinates use studs. A full circle needs 16 R40 or R56 pieces, or 32 R72 pieces. Switch branches and crossover routes are approximated with smooth curves. Physical connector details, elevation, and train clearance are outside the current model.
+
+## Saving and opening
+
+Changes are stored in the browser’s local storage when available. Choose **Save file** to download a portable JSON layout and **Open** to load one. Version 2 files include the new pieces and remain compatible with version 1 layouts.
+
+## Project files
+
+- `index.html` — editor interface
+- `styles.css` — responsive, VS Code–inspired dark styling
+- `app.js` — track geometry, rendering, snapping, and layout editing
+- `screenshots/` — generated SVG previews for this README
+- `tools/generate-previews.cjs` — regenerates the previews from the editor’s track renderer with Node.js
+
+To refresh the previews after changing track artwork, run `node tools/generate-previews.cjs`. Node.js is only needed for this optional step.
+
+## Geometry references
+
+- [L-Gauge track geometry](https://l-gauge.org/wiki/index.php/Track_Geometry)
+- [BlueBrixx R56](https://www.bluebrixx.com/en/prod/103352/track-curved-r56-16cm-track-set-16-pcs/) and [R72](https://www.bluebrixx.com/en/prod/103353/track-curved-r72-16cm-track-set-32-pcs/)
+- [LEGO 7996 crossover instructions](https://www.lego.com/cdn/product-assets/product.bi.core.pdf/4523054.pdf)
+- [Monty’s Trains geometry guide](https://montystrains.net/workshop-blog/2018/2/22/track-planning-for-lego-trains-part-2-track-geometry-and-tips-tricks)
