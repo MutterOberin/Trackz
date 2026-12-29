@@ -63,8 +63,9 @@ Changes are stored in the browser’s local storage when available. Choose **Sav
 - `screenshots/` — additional generated SVG previews
 - `tools/generate-previews.cjs` — regenerates the previews from the editor’s track renderer with Node.js
 - `tools/test-multiselect.cjs` — automated checks for selection, snapping, rendering, pan, and copy/paste
+- `tools/test-switch-geometry.cjs` — regression checks for switch connections and loop closure
 
-To refresh the SVG previews after changing track artwork, run `node tools/generate-previews.cjs`. Run `node tools/test-multiselect.cjs` to check the editor interactions.
+To refresh the SVG previews after changing track artwork, run `node tools/generate-previews.cjs`. Run `node tools/test-multiselect.cjs` to check the editor interactions and `node tools/test-switch-geometry.cjs` to check switch geometry.
 
 ## Geometry references
 

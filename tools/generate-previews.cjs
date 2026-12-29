@@ -41,8 +41,8 @@ class ResizeObserver { observe() {} }
 let renderer;
 const instrumented = source.replace('  new ResizeObserver(resize)', 
   '  capture({ demo, drawPiece, art, routes, transform });\n  new ResizeObserver(resize)');
-new Function('document', 'localStorage', 'ResizeObserver', 'capture', instrumented)(
-  document, localStorage, ResizeObserver, value => { renderer = value; }
+new Function('document', 'localStorage', 'ResizeObserver', 'window', 'capture', instrumented)(
+  document, localStorage, ResizeObserver, { addEventListener() {} }, value => { renderer = value; }
 );
 if (!renderer) throw new Error('Could not locate the editor renderer');
 

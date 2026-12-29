@@ -63,9 +63,11 @@
     });
   }
   function branch(sign) {
+    // A return R40 curve brings the diverging route to (48, ±16).
+    const endX=48-40*sin(22.5);
     const endY=16-40*(1-cos(22.5));
     const p0={x:0,y:0},p1={x:13,y:0},
-      p2={x:32-12*cos(22.5),y:sign*(endY-12*sin(22.5))},p3={x:32,y:sign*endY};
+      p2={x:endX-12*cos(22.5),y:sign*(endY-12*sin(22.5))},p3={x:endX,y:sign*endY};
     return Array.from({length:33},(_,i)=>{
       const t=i/32,u=1-t;
       const x=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;
