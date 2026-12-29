@@ -18,10 +18,11 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 
 | Action | How to do it |
 | --- | --- |
-| Connect tracks | Move a piece near an available end. Blue markers indicate a snap. |
+| Connect tracks | Move a track end within 5 studs of an available end. Blue markers indicate a snap. |
 | Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
 | Select and move | Choose **Done** or press **Esc**, then select or drag a piece. |
 | Remove a piece | Select it and choose **Delete**, or press **Delete**. |
+| Clear the layout | Choose **Clear all pieces** in Live Inventory and confirm. Use **Undo** to restore the layout. |
 | Navigate | Drag empty space to pan, scroll to zoom, or use the zoom and fit buttons. |
 | Undo or redo | Use the toolbar or **Ctrl+Z** and **Ctrl+Y**. |
 

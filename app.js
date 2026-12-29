@@ -175,7 +175,9 @@
     $('libraryList').append(button);
   }
   const canvas=$('canvas'),world=$('world'),tracks=$('tracks'),preview=$('preview');
-  let pieces=[],nextId=1,selected=null,tool=null,rotation=0,flipped=false;
+  let pieces=[],nextId=1,tool=null,rotation=0,flipped=false;
+  const selected=new Set();
+  const selectedPieces=()=>pieces.filter(p=>selected.has(p.id));
   let past=[],future=[],grid=true,ghost=null,gesture=null;
   let view={x:0,y:0,scale:3,w:1,h:1},fitOnResize=true;
   const storageKey='trackworks-layout-v1';
@@ -214,7 +216,7 @@
   }
   function install(data) {
     pieces=data.pieces.map((p,i)=>({id:i+1,type:p.type,x:p.x,y:p.y,a:norm(p.a),flip:!!p.flip}));
-    nextId=Math.max(nextId,pieces.length+1);selected=null;choose(null);
+    nextId=Math.max(nextId,pieces.length+1);selected.clear();choose(null);
   }
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
@@ -222,9 +224,9 @@
   } catch {pieces=demo();nextId=pieces.length+1;}
   function render() {
     tracks.replaceChildren();
-    for(const p of pieces) tracks.append(drawPiece(p,{hit:true,selected:p.id===selected}));
-    const selectedPiece=pieces.find(p=>p.id===selected);
-    if(selectedPiece) drawConnectionPoints(tracks,ports(selectedPiece));
+    for(const p of pieces) tracks.append(drawPiece(p,{hit:true,selected:selected.has(p.id)}));
+    const selection=selectedPieces();
+    for(const p of selection) drawConnectionPoints(tracks,ports(p));
     const counts=Object.fromEntries(Object.keys(parts).map(k=>[k,0]));
     pieces.forEach(p=>counts[p.type]++);
     $('statGrid').replaceChildren();
@@ -236,12 +238,12 @@
       card.append(artBox,copy);$('statGrid').append(card);
     }
     $('totalPill').textContent=pieces.length+' '+(pieces.length===1?'piece':'pieces')+' total';
+    $('clearBtn').disabled=!pieces.length;
     $('undoBtn').disabled=!past.length;$('redoBtn').disabled=!future.length;
-    const sel=pieces.find(p=>p.id===selected);
-    $('selectionBar').hidden=!sel;
-    if(sel) {
-      $('selectionName').textContent=parts[sel.type].name;
-      $('flipBtn').disabled=sel.type==='straight'||sel.type==='crossover';
+    $('selectionBar').hidden=!selection.length;
+    if(selection.length) {
+      $('selectionName').textContent=selection.length===1?parts[selection[0].type].name:selection.length+' pieces selected';
+      $('flipBtn').disabled=selection.length===1 && ['straight','crossover'].includes(selection[0].type);
     }
     updateView();
   }
@@ -280,7 +282,7 @@
     return {x:view.x+(clientX-r.left-view.w/2)/view.scale,y:view.y+(clientY-r.top-view.h/2)/view.scale};
   }
   function choose(type) {
-    tool=type;selected=null;rotation=0;flipped=false;clearPreview();
+    tool=type;selected.clear();rotation=0;flipped=false;clearPreview();hideSelectionBox();
     document.querySelectorAll('.part-card').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
     canvas.classList.toggle('placing',!!type);
     $('modeLabel').textContent=type?'Place '+parts[type].name:'Select mode';
@@ -308,15 +310,19 @@
     for(const p of all) p.occupied=near(p).some(q=>q.id!==p.id && angleDiff(p.a,q.a+180)<1);
     return {free:all.filter(p=>!p.occupied),near};
   }
+  const SNAP_RADIUS=5;
   function propose(point,type,a,flip,exclude) {
     const base={type,x:0,y:0,a,flip};
     const mid=center(base);
-    let result={...base,x:Math.round(point.x-mid.x),y:Math.round(point.y-mid.y)};
+    const freePlacement={...base,x:Math.round(point.x-mid.x),y:Math.round(point.y-mid.y)};
+    let result=freePlacement;
     let best=Infinity,snapped=false;
     const index=portIndex(exclude);
+    const movingEnds=localPorts(base).map(local=>({local,position:transform(local,freePlacement)}));
     for(const target of index.free) {
-      if(distance(point,target)>24) continue;
-      for(const local of localPorts(base)) {
+      for(const {local,position} of movingEnds) {
+        // Snap only when the moving end is close to an existing free end.
+        if(distance(position,target)>SNAP_RADIUS) continue;
         const angle=norm(target.a+180-local.a);
         const rotated=transform(local,{x:0,y:0,a:angle});
         const candidate={...base,x:target.x-rotated.x,y:target.y-rotated.y,a:angle};
@@ -441,7 +447,7 @@
   $('toolRotate').onclick=rotate;$('toolFlip').onclick=flip;$('toolDone').onclick=()=>choose(null);
   $('closeSelection').onclick=()=>{selected=null;render();};
   document.addEventListener('keydown',e=>{
-    if(e.target.matches('input,textarea') || $('newDialog').open)return;
+    if(e.target.matches('input,textarea') || $('newDialog').open || $('clearDialog').open)return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z') {e.preventDefault();e.shiftKey?redo():undo();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y') {e.preventDefault();redo();return;}
     if(e.key==='Escape') {choose(null);return;}
@@ -451,9 +457,14 @@
   });
   $('newBtn').onclick=()=>$('newDialog').showModal();
   $('cancelNew').onclick=()=>$('newDialog').close();
-  $('confirmNew').onclick=()=>{
-    const before=snapshot();pieces=[];choose(null);record(before);fitOnResize=true;fit();$('newDialog').close();
-  };
+  function clearLayout() {
+    if(!pieces.length) {choose(null);fitOnResize=true;fit();return;}
+    const before=snapshot();pieces=[];choose(null);record(before);fitOnResize=true;fit();
+  }
+  $('confirmNew').onclick=()=>{clearLayout();$('newDialog').close();};
+  $('clearBtn').onclick=()=>$('clearDialog').showModal();
+  $('cancelClear').onclick=()=>$('clearDialog').close();
+  $('confirmClear').onclick=()=>{clearLayout();$('clearDialog').close();};
   $('saveBtn').onclick=()=>{
     const blob=new Blob([JSON.stringify({version:2,pieces},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');

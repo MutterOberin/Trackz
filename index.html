@@ -34,12 +34,13 @@
         </div>
         <div class="canvas-footer"><span><span data-icon="mouse"></span> Drag empty space to pan · Scroll to zoom</span><span><kbd>R</kbd> Rotate <kbd>F</kbd> Flip <kbd>Esc</kbd> Cancel</span></div>
       </section>
-      <section class="inventory"><div class="inventory-heading"><div><div class="section-kicker">LIVE INVENTORY</div><h2>Layout pieces</h2></div><span class="total-pill" id="totalPill">0 pieces total</span></div><div class="stat-grid" id="statGrid"></div></section>
+      <section class="inventory"><div class="inventory-heading"><div><div class="section-kicker">LIVE INVENTORY</div><h2>Layout pieces</h2></div><div class="inventory-actions"><span class="total-pill" id="totalPill">0 pieces total</span><button class="button danger" id="clearBtn">Clear all pieces</button></div></div><div class="stat-grid" id="statGrid"></div></section>
       <div class="workspace-note"><span data-icon="info"></span> Snap points connect track ends automatically. Select a piece on the canvas to remove it.</div>
     </main>
   </div>
   <div class="selection-bar" id="selectionBar" hidden><span id="selectionName"></span><button class="button" id="rotateBtn">Rotate</button><button class="button" id="flipBtn">Flip</button><button class="button danger" id="deleteBtn">Delete</button><button class="icon-btn" id="closeSelection" aria-label="Deselect" data-icon="close"></button></div>
   <dialog id="newDialog"><h2>Start a new layout?</h2><p>This clears the current canvas. Save a file first if you want to keep it.</p><div class="dialog-actions"><button class="button" id="cancelNew">Cancel</button><button class="button primary" id="confirmNew">New layout</button></div></dialog>
+  <dialog id="clearDialog" aria-labelledby="clearTitle"><h2 id="clearTitle">Clear all track pieces?</h2><p>This empties the workspace. You can undo this action.</p><div class="dialog-actions"><button class="button" id="cancelClear">Cancel</button><button class="button danger" id="confirmClear">Clear all pieces</button></div></dialog>
   <script src="app.js"></script>
 </body>
 </html>
