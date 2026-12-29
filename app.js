@@ -111,27 +111,34 @@
     }
     return result;
   }
-  function drawRoutes(g,paths) {
+  function drawRoutes(g,paths,selected=false) {
+    const colors=selected
+      ? {edge:'#304b69',bed:'#648fbd',sleeper:'#426b97',railEdge:'#294968',rail:'#afd9ff'}
+      : {edge:'#252d38',bed:'#667281',sleeper:'#414b59',railEdge:'#29323e',rail:'#c3cddc'};
     const stroke=(d,color,width)=>g.append(mk('path',{d,fill:'none',stroke:color,'stroke-width':width,'stroke-linecap':'butt','stroke-linejoin':'round'}));
     for(const path of paths) {
       const d=linePath(path);
-      stroke(d,'#252d38',8); stroke(d,'#667281',7.45);
+      stroke(d,colors.edge,8); stroke(d,colors.bed,7.45);
     }
     for(const path of paths) for(const s of sleepers(path)) {
       const x=sin(s.a)*3.65,y=-cos(s.a)*3.65;
-      g.append(mk('path',{d:'M'+(s.x+x)+' '+(s.y+y)+'L'+(s.x-x)+' '+(s.y-y),stroke:'#414b59','stroke-width':0.92,'stroke-linecap':'round'}));
+      g.append(mk('path',{d:'M'+(s.x+x)+' '+(s.y+y)+'L'+(s.x-x)+' '+(s.y-y),stroke:colors.sleeper,'stroke-width':0.92,'stroke-linecap':'round'}));
     }
     for(const path of paths) for(const side of [-2.5,2.5]){
       const rail=linePath(offset(path,side));
-      stroke(rail,'#29323e',0.83);
-      stroke(rail,'#c3cddc',0.39);
+      stroke(rail,colors.railEdge,0.83);
+      stroke(rail,colors.rail,0.39);
     }
+  }
+  function drawConnectionPoints(parent,points) {
+    for(const q of points) parent.append(mk('circle',{
+      cx:q.x,cy:q.y,r:1.15,fill:'#55aaff',stroke:'#ffffff','stroke-width':.45,'pointer-events':'none'
+    }));
   }
   function drawPiece(p,opts={}) {
     const g=mk('g',{transform:'translate('+p.x+' '+p.y+') rotate('+p.a+')'});
     const paths=routes(p);
-    if(opts.selected) for(const path of paths) g.append(mk('path',{d:linePath(path),fill:'none',stroke:'#278ef0','stroke-width':10,'stroke-linecap':'round',opacity:.65}));
-    drawRoutes(g,paths);
+    drawRoutes(g,paths,opts.selected);
     if(opts.hit) {
       for(const path of paths) {
         const hit=mk('path',{d:linePath(path),fill:'none',stroke:'transparent','stroke-width':9,'class':'track-hit','data-id':p.id});
@@ -216,6 +223,8 @@
   function render() {
     tracks.replaceChildren();
     for(const p of pieces) tracks.append(drawPiece(p,{hit:true,selected:p.id===selected}));
+    const selectedPiece=pieces.find(p=>p.id===selected);
+    if(selectedPiece) drawConnectionPoints(tracks,ports(selectedPiece));
     const counts=Object.fromEntries(Object.keys(parts).map(k=>[k,0]));
     pieces.forEach(p=>counts[p.type]++);
     $('statGrid').replaceChildren();
@@ -329,9 +338,7 @@
   function showGhost(p) {
     ghost=p;preview.replaceChildren();
     const g=drawPiece(p);g.setAttribute('opacity','.62');preview.append(g);
-    if(p.snapped) {
-      for(const q of ports(p)) preview.append(mk('circle',{cx:q.x,cy:q.y,r:1.15,fill:'#55aaff',stroke:'#e1efff','stroke-width':.45}));
-    }
+    if(p.snapped) drawConnectionPoints(preview,ports(p));
   }
   function place(point) {
     const p=propose(point,tool,rotation,flipped);
