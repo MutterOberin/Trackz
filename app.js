@@ -7,6 +7,7 @@
   const norm = a => ((a % 360) + 360) % 360;
   const angleDiff = (a,b) => Math.abs(((a-b+540)%360+360)%360-180);
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+  const GRID_STEP=8; // Spacing of the visible grid dots in studs.
   const icons = {
     folder:'<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
@@ -20,6 +21,8 @@
     fit:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
     mouse:'<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7"/>',
     pan:'<path d="M12 3v18m-4-4 4 4 4-4M3 12h18m-4-4 4 4-4 4M8 7l4-4 4 4M7 8l-4 4 4 4"/>',
+    snapGrid:'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/><circle cx="12" cy="12" r="3"/>',
+    paste:'<path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="5" rx="1"/>',
     centerline:'<path d="M6 17 18 7"/><circle cx="4.5" cy="18.2" r="2"/><circle cx="19.5" cy="5.8" r="2"/>',
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/>',
     close:'<path d="m6 6 12 12M18 6 6 18"/>'
@@ -187,6 +190,7 @@
   }
   const canvas=$('canvas'),world=$('world'),tracks=$('tracks'),preview=$('preview');
   let pieces=[],nextId=1,tool=null,rotation=0,flipped=false,panMode=false,spacePan=false;
+  let clipboard=[],pasteMode=null;
   const selected=new Set();
   const selectedPieces=()=>pieces.filter(p=>selected.has(p.id));
   let past=[],future=[],grid=true,ghost=null,gesture=null;
@@ -264,6 +268,9 @@
     }
     $('totalPill').textContent=pieces.length+' '+(pieces.length===1?'piece':'pieces')+' total';
     $('clearBtn').disabled=!pieces.length;
+    $('snapGridBtn').disabled=!selection.length;
+    $('pasteBtn').disabled=!clipboard.length;
+    $('pasteSelectionBtn').disabled=!clipboard.length;
     $('undoBtn').disabled=!past.length;$('redoBtn').disabled=!future.length;
     $('selectionBar').hidden=!selection.length;
     if(selection.length) {
@@ -307,6 +314,7 @@
     return {x:view.x+(clientX-r.left-view.w/2)/view.scale,y:view.y+(clientY-r.top-view.h/2)/view.scale};
   }
   function choose(type) {
+    cancelPaste();
     tool=type;selected.clear();rotation=0;flipped=false;clearPreview();hideSelectionBox();
     setPanMode(false);
     document.querySelectorAll('.part-card').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
@@ -322,7 +330,7 @@
   }
   function updatePanState() {
     canvas.classList.toggle('pan-mode',panMode || spacePan);
-    $('modeLabel').textContent=panMode || spacePan?'Pan mode':tool?'Place '+parts[tool].name:'Select mode';
+    $('modeLabel').textContent=panMode || spacePan?'Pan mode':pasteMode?'Place copied tracks':tool?'Place '+parts[tool].name:'Select mode';
   }
   function setSpacePan(enabled) {
     if(spacePan===enabled) return;
@@ -450,6 +458,54 @@
     pieces.push({id:nextId++,type:p.type,x:p.x,y:p.y,a:p.a,flip:p.flip});
     clearPreview();record(before);
   }
+  function copySelection() {
+    const selection=selectedPieces();
+    if(!selection.length) return false;
+    cancelPaste();
+    clipboard=clone(selection);
+    $('pasteBtn').disabled=false;
+    $('pasteSelectionBtn').disabled=false;
+    $('clipboardStatus').textContent=clipboard.length+' track '+(clipboard.length===1?'piece':'pieces')+' copied.';
+    return true;
+  }
+  function cancelPaste() {
+    if(!pasteMode) return;
+    pasteMode=null;clearPreview();
+    canvas.classList.toggle('placing',!!tool);
+    updatePanState();
+  }
+  function startPaste() {
+    if(!clipboard.length) return false;
+    if(gesture) cancelGesture();
+    if(tool) choose(null);
+    cancelPaste();setPanMode(false);hideSelectionBox();clearPreview();
+    // Temporary IDs keep the originals available as snap targets.
+    const originals=clipboard.map((p,i)=>({...p,id:-i-1}));
+    pasteMode={data:selectionMoveData(originals),center:selectionCenter(originals)};
+    canvas.classList.add('placing');updatePanState();
+    return true;
+  }
+  function pastedAt(point) {
+    const {data,center}=pasteMode;
+    return moveSelection(data,point.x-center.x,point.y-center.y);
+  }
+  function showPastePreview(point) {
+    preview.replaceChildren();
+    const group=mk('g',{opacity:'.7'});
+    for(const p of pastedAt(point)) group.append(drawPiece(p,{selected:true}));
+    preview.append(group);
+  }
+  function commitPaste(point) {
+    const copies=pastedAt(point),before=snapshot();
+    selected.clear();
+    for(const p of copies) {
+      p.id=nextId++;pieces.push(p);selected.add(p.id);
+    }
+    cancelPaste();record(before);
+  }
+  $('copyBtn').onclick=copySelection;
+  $('pasteBtn').onclick=startPaste;
+  $('pasteSelectionBtn').onclick=startPaste;
   function selectionBounds(a,b) {
     return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y)};
   }
@@ -482,7 +538,7 @@
     const hit=e.target.closest('[data-id]');
     const id=hit?Number(hit.dataset.id):null;
     const pan=e.button===1 || e.altKey || panMode || spacePan;
-    const mode=pan?'pan':tool?'place':id===null?'box':'move';
+    const mode=pan?'pan':pasteMode?'paste':tool?'place':id===null?'box':'move';
     gesture={pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,lastX:e.clientX,lastY:e.clientY,
       start:toWorld(e.clientX,e.clientY),id,mode,moved:false,additive:e.shiftKey || e.ctrlKey || e.metaKey,
       initialSelection:new Set(selected),before:snapshot()};
@@ -492,7 +548,10 @@
   canvas.addEventListener('pointermove',e=>{
     const pt=toWorld(e.clientX,e.clientY);
     if(!gesture) {
-      if(tool && !panMode && !spacePan) showGhost(propose(pt,tool,rotation,flipped));
+      if(!panMode && !spacePan) {
+        if(pasteMode) showPastePreview(pt);
+        else if(tool) showGhost(propose(pt,tool,rotation,flipped));
+      }
       return;
     }
     const g=gesture;
@@ -517,7 +576,8 @@
       const moved=moveSelection(g.moveData,pt.x-g.start.x,pt.y-g.start.y);
       const byId=new Map(moved.map(p=>[p.id,p]));
       pieces=pieces.map(p=>byId.get(p.id)||p);render();
-    } else if(g.mode==='place') showGhost(propose(pt,tool,rotation,flipped));
+    } else if(g.mode==='paste') showPastePreview(pt);
+    else if(g.mode==='place') showGhost(propose(pt,tool,rotation,flipped));
     g.lastX=e.clientX;g.lastY=e.clientY;
   });
   canvas.addEventListener('pointerup',e=>{
@@ -525,6 +585,7 @@
     const g=gesture;gesture=null;canvas.classList.remove('panning');hideSelectionBox();
     if(g.moved && g.mode==='move') {record(g.before);return;}
     if(g.moved || g.mode==='pan') {render();return;}
+    if(g.mode==='paste') {commitPaste(toWorld(e.clientX,e.clientY));return;}
     if(g.mode==='place') {place(toWorld(e.clientX,e.clientY));return;}
     if(g.mode==='box') {if(!g.additive) selected.clear();}
     else if(g.additive) {if(selected.has(g.id)) selected.delete(g.id);else selected.add(g.id);}
@@ -562,19 +623,55 @@
   $('fitBtn').onclick=()=>{fitOnResize=true;fit();};
   $('gridBtn').onclick=()=>{grid=!grid;$('gridBtn').setAttribute('aria-pressed',String(grid));updateView();};
   function undo() {
+    cancelPaste();
     if(!past.length)return;
     future.push(snapshot());pieces=past.pop();selected.clear();clearPreview();persist();render();
   }
   function redo() {
+    cancelPaste();
     if(!future.length)return;
     past.push(snapshot());pieces=future.pop();selected.clear();clearPreview();persist();render();
   }
   $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
+  function snapSelectionToGrid() {
+    if(pasteMode) {cancelPaste();return;}
+    const byId=new Map(selectedPieces().map(p=>[p.id,p]));
+    if(!byId.size) return;
+    const index=portIndex(null,Array.from(byId.values())),visited=new Set();
+    const aligned=new Map();
+    // Keep connected tracks together while aligning each disconnected group.
+    for(const id of selected) {
+      if(visited.has(id) || !byId.has(id)) continue;
+      const anchor=byId.get(id),queue=[id];
+      const x=Math.round(anchor.x/GRID_STEP)*GRID_STEP,y=Math.round(anchor.y/GRID_STEP)*GRID_STEP;
+      const angle=Math.round(anchor.a/90)*90-anchor.a;
+      visited.add(id);
+      while(queue.length) {
+        const p=byId.get(queue.pop()),dx=p.x-anchor.x,dy=p.y-anchor.y;
+        aligned.set(p.id,{...p,x:x+dx*cos(angle)-dy*sin(angle),y:y+dx*sin(angle)+dy*cos(angle),a:norm(p.a+angle)});
+        for(const end of ports(p)) for(const neighbor of index.near(end)) {
+          if(!visited.has(neighbor.id) && angleDiff(end.a,neighbor.a+180)<1) {
+            visited.add(neighbor.id);queue.push(neighbor.id);
+          }
+        }
+      }
+    }
+    const changed=pieces.some(p=>{
+      const q=aligned.get(p.id);
+      return q && (distance(p,q)>1e-8 || angleDiff(p.a,q.a)>1e-8);
+    });
+    if(!changed) return;
+    const before=snapshot();
+    pieces=pieces.map(p=>aligned.get(p.id)||p);
+    clearPreview();record(before);
+  }
+  $('snapGridBtn').onclick=snapSelectionToGrid;
   function selectionCenter(selection) {
     const centers=selection.map(center);
     return {x:centers.reduce((sum,p)=>sum+p.x,0)/centers.length,y:centers.reduce((sum,p)=>sum+p.y,0)/centers.length};
   }
   function rotate() {
+    if(pasteMode) {cancelPaste();return;}
     if(tool) {rotation=norm(rotation+11.25);clearPreview();return;}
     const selection=selectedPieces();if(!selection.length)return;
     const before=snapshot(),pivot=selection.length>1?selectionCenter(selection):null;
@@ -588,6 +685,7 @@
     record(before);
   }
   function flip() {
+    if(pasteMode) {cancelPaste();return;}
     if(tool) {
       if(isCurve(tool))flipped=!flipped;
       else if(tool==='left'||tool==='right')choose(tool==='left'?'right':'left');
@@ -608,6 +706,7 @@
     record(before);
   }
   function remove() {
+    if(pasteMode) {cancelPaste();return;}
     if(!selected.size)return;
     const before=snapshot();pieces=pieces.filter(p=>!selected.has(p.id));selected.clear();record(before);
   }
@@ -617,12 +716,14 @@
   document.addEventListener('keydown',e=>{
     if(e.target.matches('input,textarea') || $('newDialog').open || $('clearDialog').open)return;
     if(e.code==='Space' || e.key===' ') {e.preventDefault();setSpacePan(true);return;}
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='c' && copySelection()) {e.preventDefault();return;}
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='v' && startPaste()) {e.preventDefault();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z') {e.preventDefault();e.shiftKey?redo():undo();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y') {e.preventDefault();redo();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a' && !tool) {
       e.preventDefault();setPanMode(false);selected.clear();for(const p of pieces) selected.add(p.id);render();return;
     }
-    if(e.key==='Escape') {choose(null);return;}
+    if(e.key==='Escape') {if(pasteMode) cancelPaste();else choose(null);return;}
     if(e.key.toLowerCase()==='r')rotate();
     if(e.key.toLowerCase()==='f')flip();
     if(e.key==='Delete'||e.key==='Backspace') {if(selected.size){e.preventDefault();remove();}}

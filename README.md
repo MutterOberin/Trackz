@@ -22,6 +22,8 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 | Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
 | Select multiple pieces | In select mode, Shift-click pieces or drag a box across them. Ctrl/Cmd-click also toggles a piece. Shift-drag adds a box to the selection. |
 | Move a selection | Drag any selected piece. The group stays together and can snap from any free end. |
+| Copy and paste | Select one or more tracks and choose **Copy** or press **Ctrl/Cmd+C**. Choose **Paste** or press **Ctrl/Cmd+V**, move the preview, and click to place the copies. Press **Esc** to cancel. |
+| Align to the grid | Select tracks and use **Snap selection to grid** between Pan and Grid. Each connected group aligns to the nearest 8-stud grid point and 90° direction while keeping its connections. |
 | Deselect | Choose **Deselect all**, click empty space, or press **Esc**. |
 | Remove pieces | Select them and choose **Delete**, or press **Delete**. |
 | Clear the layout | Choose **Clear all pieces** in Live Inventory and confirm. Use **Undo** to restore the layout. |

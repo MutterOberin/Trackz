@@ -36,7 +36,8 @@ assert(ending.test(source),'Could not find the editor initialization');
 source=source.replace(ending,`  render();resize();
   globalThis.test={selected,getPieces:()=>pieces,setView:()=>{
     view={x:0,y:0,scale:1,w:800,h:600};fitOnResize=false;
-  },getView:()=>view,getSpacePan:()=>spacePan,getCenterlineView:()=>centerlineView,drawPiece,choose,selectionMoveData,moveSelection,pieceInBox,undo,redo};\n})();`);
+  },getView:()=>view,getSpacePan:()=>spacePan,getCenterlineView:()=>centerlineView,getPasteMode:()=>pasteMode,drawPiece,choose,
+    setPieces:value=>{pieces=value;nextId=Math.max(0,...value.map(p=>p.id))+1;selected.clear();},render,selectionMoveData,moveSelection,pieceInBox,undo,redo};\n})();`);
 const storage=new Map([['trackworks-layout-v1',JSON.stringify({version:2,pieces:initial})]]);
 const context={
   document,localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
@@ -110,4 +111,41 @@ send('pointermove',51,0,1);send('pointerup',51,0,1);key('keyup');
 t.setView();t.choose('straight');
 key('keydown');send('pointerdown',100,0);send('pointerup',100,0);key('keyup');
 assert.equal(t.getPieces().length,3);
+const radians=11.25*Math.PI/180;
+const angled=[
+  {id:1,type:'straight',x:3,y:5,a:11.25},
+  {id:2,type:'straight',x:3+16*Math.cos(radians),y:5+16*Math.sin(radians),a:11.25},
+  {id:3,type:'straight',x:70,y:20,a:0},
+  {id:4,type:'straight',x:43,y:27,a:91}
+];
+t.choose(null);t.setPieces(angled.map(p=>({...p})));
+t.selected.add(1);t.selected.add(2);t.selected.add(4);t.render();
+assert(!node('snapGridBtn').disabled);
+node('snapGridBtn').onclick();
+assert.deepEqual(Array.from(t.getPieces(),p=>[Math.round(p.x),Math.round(p.y),Math.round(p.a)]),
+  [[0,8,0],[16,8,0],[70,20,0],[40,24,90]]);
+assert.deepEqual(Array.from(t.selected),[1,2,4]);
+t.undo();assert.equal(t.getPieces()[0].a,11.25);
+assert(node('snapGridBtn').disabled);
+t.setView();t.selected.add(1);t.selected.add(2);t.render();
+node('copyBtn').onclick();assert(!node('pasteBtn').disabled);
+node('pasteSelectionBtn').onclick();assert(t.getPasteMode());
+send('pointermove',200,100);assert(node('preview').children.length);
+send('pointerdown',200,100);send('pointerup',200,100);
+assert(!t.getPasteMode());assert.equal(t.getPieces().length,6);
+assert.equal(t.selected.size,2);
+const copies=Array.from(t.selected,id=>t.getPieces().find(p=>p.id===id));
+assert(Math.abs(Math.hypot(copies[1].x-copies[0].x,copies[1].y-copies[0].y)-16)<1e-8);
+assert.notEqual(copies[0].id,copies[1].id);
+t.undo();assert.equal(t.getPieces().length,4);
+let handled=false;
+function shortcut(key) {
+  keyboard.keydown({key,ctrlKey:true,target:{matches:()=>false},preventDefault(){handled=true;}});
+}
+t.selected.add(3);t.render();handled=false;shortcut('c');assert(handled);
+handled=false;shortcut('v');assert(handled && t.getPasteMode());
+keyboard.keydown({key:'Escape',target:{matches:()=>false}});
+assert(!t.getPasteMode());assert.equal(t.getPieces().length,4);
+shortcut('v');send('pointerdown',300,150);send('pointerup',300,150);
+assert.equal(t.getPieces().length,5);
 console.log('Multi-selection, group snapping, deselection, undo and redo passed.');
