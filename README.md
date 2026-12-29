@@ -2,9 +2,9 @@
 
 TrackWorks is a browser-based planner for LEGO and compatible train tracks. Arrange pieces on a stud-based canvas, connect their ends, and keep a running inventory of your layout.
 
-![TrackWorks layout overview](screenshots/layout-overview.svg)
+![TrackWorks workspace showing a 151-piece layout](screenshots/layout-workspace.png)
 
-*Generated overview preview of the example layout. The track artwork comes from the editor’s renderer.*
+*The layout canvas, track library, and live inventory in TrackWorks.*
 
 ## Get started
 
@@ -22,16 +22,16 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 | Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
 | Select multiple pieces | In select mode, Shift-click pieces or drag a box across them. Ctrl/Cmd-click also toggles a piece. Shift-drag adds a box to the selection. |
 | Move a selection | Drag any selected piece. The group stays together and can snap from any free end. |
-| Copy and paste | Select one or more tracks and choose **Copy** or press **Ctrl/Cmd+C**. Choose **Paste** or press **Ctrl/Cmd+V**, move the preview, and click to place the copies. Press **Esc** to cancel. |
+| Copy and paste | Select one or more tracks and choose **Copy** or press **Ctrl/Cmd+C**. Choose **Paste** or press **Ctrl/Cmd+V**, move the preview, and click to place the copies. Press **Esc** to cancel. Copies remain available during the editor session. |
 | Align to the grid | Select tracks and use **Snap selection to grid** between Pan and Grid. Each connected group aligns to the nearest 8-stud grid point and 90° direction while keeping its connections. |
 | Deselect | Choose **Deselect all**, click empty space, or press **Esc**. |
 | Remove pieces | Select them and choose **Delete**, or press **Delete**. |
 | Clear the layout | Choose **Clear all pieces** in Live Inventory and confirm. Use **Undo** to restore the layout. |
 | Navigate | Hold **Space** and left-drag to pan temporarily in any editing mode. You can also enable pan mode, middle-drag, or Alt-drag. Scroll to zoom, or use the zoom and fit buttons. |
-| Change track view | Use the **Centerline view** button beside Undo and Redo to switch between detailed tracks and centerlines with small endpoint markers. |
+| Change track view | Use the **Centerline view** button beside Undo and Redo to switch between detailed tracks and centerlines with small endpoint markers. The view preference is saved locally. |
 | Undo or redo | Use the toolbar or **Ctrl+Z** and **Ctrl+Y**. |
 
-The inventory below the canvas counts each track type as you edit. The grid can be toggled in the canvas toolbar.
+The inventory below the canvas counts each track type as you edit. Use the canvas toolbar to toggle the grid, switch views, paste tracks, or enable pan mode. Press **Ctrl/Cmd+A** in select mode to select all tracks.
 
 ## Track library
 
@@ -59,10 +59,12 @@ Changes are stored in the browser’s local storage when available. Choose **Sav
 - `index.html` — editor interface
 - `styles.css` — responsive, VS Code–inspired dark styling
 - `app.js` — track geometry, rendering, snapping, and layout editing
-- `screenshots/` — generated SVG previews for this README
+- `screenshots/layout-workspace.png` — screenshot of the editor and a 151-piece layout
+- `screenshots/` — additional generated SVG previews
 - `tools/generate-previews.cjs` — regenerates the previews from the editor’s track renderer with Node.js
+- `tools/test-multiselect.cjs` — automated checks for selection, snapping, rendering, pan, and copy/paste
 
-To refresh the previews after changing track artwork, run `node tools/generate-previews.cjs`. Node.js is only needed for this optional step.
+To refresh the SVG previews after changing track artwork, run `node tools/generate-previews.cjs`. Run `node tools/test-multiselect.cjs` to check the editor interactions.
 
 ## Geometry references
 
