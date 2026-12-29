@@ -20,10 +20,12 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 | --- | --- |
 | Connect tracks | Move a track end within 5 studs of an available end. Blue markers indicate a snap. |
 | Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
-| Select and move | Choose **Done** or press **Esc**, then select or drag a piece. |
-| Remove a piece | Select it and choose **Delete**, or press **Delete**. |
+| Select multiple pieces | In select mode, Shift-click pieces or drag a box across them. Ctrl/Cmd-click also toggles a piece. Shift-drag adds a box to the selection. |
+| Move a selection | Drag any selected piece. The group stays together and can snap from any free end. |
+| Deselect | Choose **Deselect all**, click empty space, or press **Esc**. |
+| Remove pieces | Select them and choose **Delete**, or press **Delete**. |
 | Clear the layout | Choose **Clear all pieces** in Live Inventory and confirm. Use **Undo** to restore the layout. |
-| Navigate | Drag empty space to pan, scroll to zoom, or use the zoom and fit buttons. |
+| Navigate | Hold **Space** and left-drag to pan temporarily in any editing mode. You can also enable pan mode, middle-drag, or Alt-drag. Scroll to zoom, or use the zoom and fit buttons. |
 | Undo or redo | Use the toolbar or **Ctrl+Z** and **Ctrl+Y**. |
 
 The inventory below the canvas counts each track type as you edit. The grid can be toggled in the canvas toolbar.
