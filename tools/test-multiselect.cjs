@@ -4,7 +4,8 @@ const vm=require('vm');
 const assert=require('assert');
 
 class TestNode {
-  constructor() {
+  constructor(tag='') {
+    this.tag=tag;
     this.attrs={};this.handlers={};this.dataset={};this.children=[];
     this.style={setProperty(){}};
     this.classList={toggle(){},add(){},remove(){}};
@@ -21,7 +22,7 @@ const nodes=new Map();
 const node=id=>{if(!nodes.has(id)) nodes.set(id,new TestNode());return nodes.get(id);};
 const keyboard={};
 const document={
-  getElementById:node,createElement:()=>new TestNode(),createElementNS:()=>new TestNode(),
+  getElementById:node,createElement:()=>new TestNode(),createElementNS:(_,tag)=>new TestNode(tag),
   querySelectorAll:()=>[],addEventListener(name,handler){keyboard[name]=handler;}
 };
 const initial=[
@@ -35,14 +36,32 @@ assert(ending.test(source),'Could not find the editor initialization');
 source=source.replace(ending,`  render();resize();
   globalThis.test={selected,getPieces:()=>pieces,setView:()=>{
     view={x:0,y:0,scale:1,w:800,h:600};fitOnResize=false;
-  },getView:()=>view,getSpacePan:()=>spacePan,choose,selectionMoveData,moveSelection,pieceInBox,undo,redo};\n})();`);
+  },getView:()=>view,getSpacePan:()=>spacePan,getCenterlineView:()=>centerlineView,drawPiece,choose,selectionMoveData,moveSelection,pieceInBox,undo,redo};\n})();`);
+const storage=new Map([['trackworks-layout-v1',JSON.stringify({version:2,pieces:initial})]]);
 const context={
-  document,localStorage:{getItem:()=>JSON.stringify({version:2,pieces:initial}),setItem(){}},
+  document,localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
   ResizeObserver:class {observe(){}},window:{addEventListener(){}}
 };
 vm.runInNewContext(source,context);
 const t=context.test;
 t.setView();
+const detailed=t.drawPiece(initial[0]);
+assert(detailed.children.length>3);
+node('renderStyleBtn').onclick();
+assert(t.getCenterlineView());
+assert.equal(node('renderStyleBtn').attrs['aria-pressed'],'true');
+assert.equal(storage.get('trackworks-render-style-v1'),'centerlines');
+const centerline=t.drawPiece(initial[0],{selected:true,hit:true});
+assert.equal(centerline.children.length,4);
+assert.equal(centerline.children[0].attrs.stroke,'#55aaff');
+assert(centerline.children.filter(n=>n.tag==='circle').every(n=>n.attrs.r<1.15));
+assert.equal(centerline.children.at(-1).attrs['data-id'],1);
+for(const [type,ends] of [['straight',2],['curve',2],['curve56',2],['curve72',2],['left',3],['right',3],['crossover',4]]) {
+  const drawing=t.drawPiece({...initial[0],type});
+  assert.equal(drawing.children.filter(n=>n.tag==='circle').length,ends);
+  assert(drawing.children.filter(n=>n.tag==='path').every(n=>n.attrs.fill==='none'));
+}
+node('renderStyleBtn').onclick();assert(!t.getCenterlineView());
 const data=t.selectionMoveData(t.getPieces().slice(0,2));
 const xs=pieces=>Array.from(pieces,p=>Math.round(p.x));
 assert.deepEqual(xs(t.moveSelection(data,32,0)),[32,48]);

@@ -26,6 +26,7 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 | Remove pieces | Select them and choose **Delete**, or press **Delete**. |
 | Clear the layout | Choose **Clear all pieces** in Live Inventory and confirm. Use **Undo** to restore the layout. |
 | Navigate | Hold **Space** and left-drag to pan temporarily in any editing mode. You can also enable pan mode, middle-drag, or Alt-drag. Scroll to zoom, or use the zoom and fit buttons. |
+| Change track view | Use the **Centerline view** button beside Undo and Redo to switch between detailed tracks and centerlines with small endpoint markers. |
 | Undo or redo | Use the toolbar or **Ctrl+Z** and **Ctrl+Y**. |
 
 The inventory below the canvas counts each track type as you edit. The grid can be toggled in the canvas toolbar.

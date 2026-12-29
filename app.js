@@ -20,6 +20,7 @@
     fit:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
     mouse:'<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7"/>',
     pan:'<path d="M12 3v18m-4-4 4 4 4-4M3 12h18m-4-4 4 4-4 4M8 7l4-4 4 4M7 8l-4 4 4 4"/>',
+    centerline:'<path d="M6 17 18 7"/><circle cx="4.5" cy="18.2" r="2"/><circle cx="19.5" cy="5.8" r="2"/>',
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/>',
     close:'<path d="m6 6 12 12M18 6 6 18"/>'
   };
@@ -131,15 +132,24 @@
       stroke(rail,colors.rail,0.39);
     }
   }
-  function drawConnectionPoints(parent,points) {
+  function drawConnectionPoints(parent,points,compact=false,accent=true) {
     for(const q of points) parent.append(mk('circle',{
-      cx:q.x,cy:q.y,r:1.15,fill:'#55aaff',stroke:'#ffffff','stroke-width':.45,'pointer-events':'none'
+      cx:q.x,cy:q.y,r:compact ? .55 : 1.15,fill:accent?'#55aaff':'#9baabb',
+      stroke:compact?'#c3cddc':'#ffffff','stroke-width':compact ? .16 : .45,'pointer-events':'none'
     }));
+  }
+  function drawCenterlines(g,p,paths,selected) {
+    for(const path of paths) g.append(mk('path',{
+      d:linePath(path),fill:'none',stroke:selected?'#55aaff':'#a3afbf',
+      'stroke-width':selected ? .8 : .65,'stroke-linecap':'round','stroke-linejoin':'round'
+    }));
+    drawConnectionPoints(g,localPorts(p),true,selected);
   }
   function drawPiece(p,opts={}) {
     const g=mk('g',{transform:'translate('+p.x+' '+p.y+') rotate('+p.a+')'});
     const paths=routes(p);
-    drawRoutes(g,paths,opts.selected);
+    if(centerlineView) drawCenterlines(g,p,paths,!!opts.selected);
+    else drawRoutes(g,paths,opts.selected);
     if(opts.hit) {
       for(const path of paths) {
         const hit=mk('path',{d:linePath(path),fill:'none',stroke:'transparent','stroke-width':9,'class':'track-hit','data-id':p.id});
@@ -182,6 +192,20 @@
   let past=[],future=[],grid=true,ghost=null,gesture=null;
   let view={x:0,y:0,scale:3,w:1,h:1},fitOnResize=true;
   const storageKey='trackworks-layout-v1';
+  const renderStyleKey='trackworks-render-style-v1';
+  let centerlineView=false;
+  try {centerlineView=localStorage.getItem(renderStyleKey)==='centerlines';} catch {}
+  function updateRenderStyleButton() {
+    const button=$('renderStyleBtn');
+    button.setAttribute('aria-pressed',String(centerlineView));
+    button.title=centerlineView?'Show detailed tracks':'Show centerlines';
+  }
+  updateRenderStyleButton();
+  $('renderStyleBtn').onclick=()=>{
+    centerlineView=!centerlineView;
+    try {localStorage.setItem(renderStyleKey,centerlineView?'centerlines':'detailed');} catch {}
+    updateRenderStyleButton();clearPreview();render();
+  };
   function demo() {
     const list=[];let id=1;
     const add=(type,x,y,a)=>list.push({id:id++,type,x,y,a:norm(a)});
@@ -227,7 +251,7 @@
     tracks.replaceChildren();
     for(const p of pieces) tracks.append(drawPiece(p,{hit:true,selected:selected.has(p.id)}));
     const selection=selectedPieces();
-    for(const p of selection) drawConnectionPoints(tracks,ports(p));
+    if(!centerlineView) for(const p of selection) drawConnectionPoints(tracks,ports(p));
     const counts=Object.fromEntries(Object.keys(parts).map(k=>[k,0]));
     pieces.forEach(p=>counts[p.type]++);
     $('statGrid').replaceChildren();
@@ -418,7 +442,7 @@
   function showGhost(p) {
     ghost=p;preview.replaceChildren();
     const g=drawPiece(p);g.setAttribute('opacity','.62');preview.append(g);
-    if(p.snapped) drawConnectionPoints(preview,ports(p));
+    if(p.snapped) drawConnectionPoints(preview,ports(p),centerlineView);
   }
   function place(point) {
     const p=propose(point,tool,rotation,flipped);
