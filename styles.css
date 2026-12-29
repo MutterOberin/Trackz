@@ -36,7 +36,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(29px,3vw,42px);line-height:1.12;letter-spaci
 .canvas-badge{top:13px;left:13px;display:flex;align-items:center;gap:7px;padding:7px 10px;font-size:11px;font-weight:650;color:#4c6256;pointer-events:none}
 .zoom-controls{right:13px;bottom:13px;display:flex;gap:2px;padding:3px;align-items:center}.zoom-controls button{border:0;background:transparent;border-radius:5px;width:29px;height:28px;display:grid;place-items:center}.zoom-controls span:not(.zoom-divider){font-size:11px;font-weight:650;min-width:38px;text-align:center}.zoom-divider{height:18px;width:1px;background:var(--line);margin:0 3px}
 .scale-label{bottom:13px;left:13px;padding:5px 8px;font-size:10px;color:#52675a;pointer-events:none}.scale-label:before{content:"";height:4px;display:block;border:1px solid #52675a;border-top:0;width:38px;margin-bottom:3px}
-.canvas-footer{height:39px;padding:0 16px;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.canvas-footer>span{display:flex;align-items:center;gap:5px}.canvas-footer svg{width:15px;height:15px}kbd{font:600 10px "Segoe UI",sans-serif;border:1px solid #d4d9d0;border-radius:4px;padding:2px 4px;background:#f5f5ef;color:#53645b}
+.canvas-footer{min-height:39px;padding:5px 16px;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.canvas-footer>span{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.canvas-footer svg{width:15px;height:15px}kbd{font:600 10px "Segoe UI",sans-serif;border:1px solid #d4d9d0;border-radius:4px;padding:2px 4px;background:#f5f5ef;color:#53645b}
 .inventory{margin-top:24px}.inventory-heading{justify-content:space-between;margin-bottom:12px}.inventory-heading h2{margin-top:3px}.total-pill{border:1px solid #cbd9cc;color:var(--teal-dark);background:#e7efe4;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:700}
 .inventory-heading,.inventory-actions{gap:10px;flex-wrap:wrap}
 .inventory-actions{display:flex;align-items:center}
@@ -59,6 +59,7 @@ dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);c
 .scale-label:before{width:var(--bar-width,38px)}
 .placement-controls{position:absolute;right:13px;top:13px;display:flex;gap:3px;padding:3px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
 .placement-controls[hidden]{display:none}.placement-controls button{border:0;background:transparent;border-radius:5px;padding:5px 8px;font-size:11px;font-weight:650}.placement-controls button:hover{background:#e5eee3}
+@media(max-width:520px){.placement-controls{top:48px;left:13px;right:auto}}
 
 /* VS Code inspired dark palette */
 :root{color-scheme:dark;--ink:#d4d4d4;--muted:#a3aab5;--line:#383e48;--teal:#55aaff;--teal-dark:#9acbff;--soft:#292f39;--paper:#222730;color:var(--ink);background:#181c23}

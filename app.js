@@ -192,7 +192,7 @@
   }
   const canvas=$('canvas'),world=$('world'),tracks=$('tracks'),preview=$('preview');
   let pieces=[],nextId=1,tool=null,rotation=0,flipped=false,panMode=false,spacePan=false;
-  let clipboard=[],pasteMode=null;
+  let clipboard=[],pasteMode=null,placementPoint=null;
   const selected=new Set();
   const selectedPieces=()=>pieces.filter(p=>selected.has(p.id));
   let past=[],future=[],grid=true,ghost=null,gesture=null;
@@ -277,7 +277,6 @@
     $('selectionBar').hidden=!selection.length;
     if(selection.length) {
       $('selectionName').textContent=selection.length===1?parts[selection[0].type].name:selection.length+' pieces selected';
-      $('flipBtn').disabled=selection.length===1 && ['straight','crossover'].includes(selection[0].type);
     }
     updateView();
   }
@@ -319,11 +318,13 @@
     cancelPaste();
     tool=type;selected.clear();rotation=0;flipped=false;clearPreview();hideSelectionBox();
     setPanMode(false);
-    document.querySelectorAll('.part-card').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
+    updateToolCards();
     canvas.classList.toggle('placing',!!type);
     $('placementControls').hidden=!type;
-    $('toolFlip').disabled=type==='straight'||type==='crossover';
     render();
+  }
+  function updateToolCards() {
+    document.querySelectorAll('.part-card').forEach(el=>el.classList.toggle('active',el.dataset.type===tool));
   }
   function setPanMode(enabled) {
     panMode=enabled;
@@ -353,7 +354,7 @@
     if(tool) choose(null);
     clearPreview();hideSelectionBox();setPanMode(!panMode);
   };
-  function clearPreview() {ghost=null;preview.replaceChildren();}
+  function clearPreview() {ghost=null;placementPoint=null;preview.replaceChildren();}
   function hideSelectionBox() {$('selectionBox').setAttribute('display','none');}
   function portIndex(exclude,source=pieces) {
     const all=[],buckets=new Map(),cell=.25;
@@ -454,6 +455,10 @@
     const g=drawPiece(p);g.setAttribute('opacity','.62');preview.append(g);
     if(p.snapped) drawConnectionPoints(preview,ports(p),centerlineView);
   }
+  function showPlacement(point) {
+    placementPoint=point;
+    showGhost(propose(point,tool,rotation,flipped));
+  }
   function place(point) {
     const p=propose(point,tool,rotation,flipped);
     const before=snapshot();
@@ -552,7 +557,7 @@
     if(!gesture) {
       if(!panMode && !spacePan) {
         if(pasteMode) showPastePreview(pt);
-        else if(tool) showGhost(propose(pt,tool,rotation,flipped));
+        else if(tool) showPlacement(pt);
       }
       return;
     }
@@ -579,7 +584,7 @@
       const byId=new Map(moved.map(p=>[p.id,p]));
       pieces=pieces.map(p=>byId.get(p.id)||p);render();
     } else if(g.mode==='paste') showPastePreview(pt);
-    else if(g.mode==='place') showGhost(propose(pt,tool,rotation,flipped));
+    else if(g.mode==='place') showPlacement(pt);
     g.lastX=e.clientX;g.lastY=e.clientY;
   });
   canvas.addEventListener('pointerup',e=>{
@@ -606,7 +611,7 @@
   canvas.addEventListener('pointerleave',()=>{if(!gesture)clearPreview();});
   $('canvasWrap').addEventListener('dragover',e=>{
     if(!tool) return;e.preventDefault();e.dataTransfer.dropEffect='copy';
-    showGhost(propose(toWorld(e.clientX,e.clientY),tool,rotation,flipped));
+    showPlacement(toWorld(e.clientX,e.clientY));
   });
   $('canvasWrap').addEventListener('drop',e=>{
     e.preventDefault();const type=e.dataTransfer.getData('text/plain');
@@ -674,7 +679,11 @@
   }
   function rotate() {
     if(pasteMode) {cancelPaste();return;}
-    if(tool) {rotation=norm(rotation+11.25);clearPreview();return;}
+    if(tool) {
+      rotation=norm(rotation+11.25);
+      if(placementPoint) showPlacement(placementPoint); else clearPreview();
+      return;
+    }
     const selection=selectedPieces();if(!selection.length)return;
     const before=snapshot(),pivot=selection.length>1?selectionCenter(selection):null;
     for(const p of selection) {
@@ -686,25 +695,33 @@
     }
     record(before);
   }
-  function flip() {
+  function reflectPiece(p,axis,pivot) {
+    const horizontal=axis==='horizontal';
+    const q={...p,x:horizontal?2*pivot.x-p.x:p.x,y:horizontal?p.y:2*pivot.y-p.y,
+      a:norm(horizontal?180-p.a:-p.a)};
+    if(isCurve(p.type)) q.flip=!p.flip;
+    else if(p.type==='left'||p.type==='right') q.type=p.type==='left'?'right':'left';
+    // The crossover occupies local Y=0..16. Its mirrored shape uses the
+    // same routes after shifting the origin by the reflected local offset.
+    else if(p.type==='crossover') {
+      q.x+=16*sin(q.a);q.y-=16*cos(q.a);
+    }
+    return q;
+  }
+  function flip(axis) {
     if(pasteMode) {cancelPaste();return;}
     if(tool) {
+      rotation=norm(axis==='horizontal'?180-rotation:-rotation);
       if(isCurve(tool))flipped=!flipped;
-      else if(tool==='left'||tool==='right')choose(tool==='left'?'right':'left');
-      clearPreview();return;
+      else if(tool==='left'||tool==='right')tool=tool==='left'?'right':'left';
+      updateToolCards();updatePanState();
+      if(placementPoint) showPlacement(placementPoint); else clearPreview();
+      return;
     }
     const selection=selectedPieces();if(!selection.length)return;
-    if(selection.length===1 && ['straight','crossover'].includes(selection[0].type)) return;
-    const before=snapshot(),pivot=selection.length>1?selectionCenter(selection):null;
-    for(const p of selection) {
-      if(pivot) {
-        p.y=2*pivot.y-p.y;p.a=norm(-p.a);
-        // The crossover's second track lies on its local positive Y side.
-        if(p.type==='crossover') {p.x+=16*sin(p.a);p.y-=16*cos(p.a);}
-      }
-      if(isCurve(p.type))p.flip=!p.flip;
-      else if(p.type==='left'||p.type==='right')p.type=p.type==='left'?'right':'left';
-    }
+    const before=snapshot(),pivot=selectionCenter(selection);
+    pieces=pieces.map(p=>selected.has(p.id)?reflectPiece(p,axis,pivot):p);
+    clearPreview();
     record(before);
   }
   function remove() {
@@ -712,8 +729,12 @@
     if(!selected.size)return;
     const before=snapshot();pieces=pieces.filter(p=>!selected.has(p.id));selected.clear();record(before);
   }
-  $('rotateBtn').onclick=rotate;$('flipBtn').onclick=flip;$('deleteBtn').onclick=remove;
-  $('toolRotate').onclick=rotate;$('toolFlip').onclick=flip;$('toolDone').onclick=()=>choose(null);
+  $('rotateBtn').onclick=rotate;
+  $('flipHorizontalBtn').onclick=()=>flip('horizontal');$('flipVerticalBtn').onclick=()=>flip('vertical');
+  $('deleteBtn').onclick=remove;
+  $('toolRotate').onclick=rotate;
+  $('toolFlipHorizontal').onclick=()=>flip('horizontal');$('toolFlipVertical').onclick=()=>flip('vertical');
+  $('toolDone').onclick=()=>choose(null);
   $('closeSelection').onclick=()=>{selected.clear();render();};
   document.addEventListener('keydown',e=>{
     if(e.target.matches('input,textarea') || $('newDialog').open || $('clearDialog').open)return;
@@ -726,8 +747,11 @@
       e.preventDefault();setPanMode(false);selected.clear();for(const p of pieces) selected.add(p.id);render();return;
     }
     if(e.key==='Escape') {if(pasteMode) cancelPaste();else choose(null);return;}
-    if(e.key.toLowerCase()==='r')rotate();
-    if(e.key.toLowerCase()==='f')flip();
+    if(!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const key=e.key.toLowerCase();
+      if(key==='r' && !e.repeat)rotate();
+      if(!e.repeat && (key==='h'||key==='v'||key==='f')) flip(key==='h'?'horizontal':'vertical');
+    }
     if(e.key==='Delete'||e.key==='Backspace') {if(selected.size){e.preventDefault();remove();}}
   });
   document.addEventListener('keyup',e=>{

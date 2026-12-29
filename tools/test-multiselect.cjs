@@ -37,6 +37,7 @@ source=source.replace(ending,`  render();resize();
   globalThis.test={selected,getPieces:()=>pieces,setView:()=>{
     view={x:0,y:0,scale:1,w:800,h:600};fitOnResize=false;
   },getView:()=>view,getSpacePan:()=>spacePan,getCenterlineView:()=>centerlineView,getPasteMode:()=>pasteMode,drawPiece,choose,
+  getPlacement:()=>({tool,rotation,flipped,ghost}),reflectPiece,routes,transform,ports,portIndex,
     setPieces:value=>{pieces=value;nextId=Math.max(0,...value.map(p=>p.id))+1;selected.clear();},render,selectionMoveData,moveSelection,pieceInBox,undo,redo};\n})();`);
 const storage=new Map([['trackworks-layout-v1',JSON.stringify({version:2,pieces:initial})]]);
 const context={
@@ -148,4 +149,51 @@ keyboard.keydown({key:'Escape',target:{matches:()=>false}});
 assert(!t.getPasteMode());assert.equal(t.getPieces().length,4);
 shortcut('v');send('pointerdown',300,150);send('pointerup',300,150);
 assert.equal(t.getPieces().length,5);
+
+// Each reflection must mirror the actual track geometry about the world axes.
+const pivot={x:7,y:-13};
+const variants=['straight','curve','curve56','curve72','left','right','crossover'];
+for(const type of variants) for(const a of [0,11.25,90,173.7,270]) {
+  for(const flip of [false,true]) for(const axis of ['horizontal','vertical']) {
+    const piece={id:1,type,x:13,y:22,a,flip};
+    const mirrored=t.reflectPiece(piece,axis,pivot);
+    const samples=t.routes(mirrored).flatMap(path=>path.map(q=>t.transform(q,mirrored)));
+    for(const path of t.routes(piece)) for(const q of path) {
+      const world=t.transform(q,piece);
+      const expected=axis==='horizontal'?{x:2*pivot.x-world.x,y:world.y}:{x:world.x,y:2*pivot.y-world.y};
+      assert(samples.some(p=>Math.hypot(p.x-expected.x,p.y-expected.y)<1e-8),
+        type+' '+axis+' must reflect every route');
+    }
+    const twice=t.reflectPiece(mirrored,axis,pivot);
+    assert(Math.hypot(twice.x-piece.x,twice.y-piece.y)<1e-8);
+    assert(Math.abs(((twice.a-piece.a+540)%360)-180)<1e-8);
+  }
+}
+
+// Reflect a connected selection together and verify undo and redo.
+t.choose(null);
+t.setPieces([{id:1,type:'right',x:0,y:0,a:0},{id:2,type:'straight',x:32,y:0,a:0}]);
+t.selected.add(1);t.selected.add(2);t.render();
+node('flipHorizontalBtn').onclick();
+assert.equal(t.portIndex(null,t.getPieces()).free.length,3);
+assert.equal(t.getPieces()[0].type,'left');
+t.undo();assert.equal(t.getPieces()[0].type,'right');
+t.redo();assert.equal(t.getPieces()[0].type,'left');
+t.selected.add(1);t.selected.add(2);t.render();
+node('flipVerticalBtn').onclick();
+assert.equal(t.portIndex(null,t.getPieces()).free.length,3);
+
+// Placement controls update the hand, orientation, and visible preview.
+t.choose('right');send('pointermove',200,100);
+assert(t.getPlacement().ghost);
+node('toolFlipHorizontal').onclick();
+assert.equal(t.getPlacement().tool,'left');
+assert.equal(t.getPlacement().rotation,180);
+assert(t.getPlacement().ghost);
+keyboard.keydown({key:'v',target:{matches:()=>false}});
+assert.equal(t.getPlacement().tool,'right');
+assert.equal(t.getPlacement().rotation,180);
+keyboard.keydown({key:'h',ctrlKey:true,target:{matches:()=>false}});
+assert.equal(t.getPlacement().tool,'right');
+console.log('Horizontal and vertical flipping passed.');
 console.log('Multi-selection, group snapping, deselection, undo and redo passed.');

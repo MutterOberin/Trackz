@@ -19,7 +19,7 @@ There is no installation or build step. The editor uses HTML, CSS, JavaScript, a
 | Action | How to do it |
 | --- | --- |
 | Connect tracks | Move a track end within 5 studs of an available end. Blue markers indicate a snap. |
-| Rotate or flip | Use the placement controls or press **R** or **F**. Flip changes a curve’s direction or a switch’s hand. |
+| Rotate or flip | Use the placement or selection controls. Press **R** to rotate, **H** to flip left to right, or **V** to flip top to bottom. **F** remains a shortcut for vertical flip. Selected pieces flip together around their shared center. |
 | Select multiple pieces | In select mode, Shift-click pieces or drag a box across them. Ctrl/Cmd-click also toggles a piece. Shift-drag adds a box to the selection. |
 | Move a selection | Drag any selected piece. The group stays together and can snap from any free end. |
 | Copy and paste | Select one or more tracks and choose **Copy** or press **Ctrl/Cmd+C**. Choose **Paste** or press **Ctrl/Cmd+V**, move the preview, and click to place the copies. Press **Esc** to cancel. Copies remain available during the editor session. |
